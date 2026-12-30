@@ -405,7 +405,6 @@
     }
 
     /* ===== MODO SOLO INSTAGRAM ===== */
-    /* Oculta suavemente todo excepto el botón de Instagram */
     body.only-ig .hide-during-audio {
       opacity: 0;
       pointer-events: none;
@@ -417,8 +416,6 @@
       pointer-events: none;
     }
     body.only-ig .card + .card { border-top-color: transparent; }
-
-    /* Expansión sutil del encuadre de Instagram (sin cortarse) */
     body.only-ig .ig-btn {
       transform: scale(1.04);
     }
@@ -438,7 +435,8 @@
                  style="text-transform:uppercase; letter-spacing:0.06em;" />
         </div>
 
-        <a class="ig-btn" id="igBtn" href="https://www.instagram.com/b_.avk/"
+        <!-- ✅ ENLACE DE INSTAGRAM ACTUALIZADO -->
+        <a class="ig-btn" id="igBtn" href="https://www.instagram.com/braan.avkn?knvt=a2x1emYydXoxY3dx"
            target="_blank" rel="noopener noreferrer" title="Seguir en Instagram">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -489,12 +487,10 @@
         </div>
         <div id="countdown" class="countdown"></div>
         <div id="winner" class="winner"></div>
-        <!-- En la web pública SOLO se muestra el nombre del ganador -->
       </div>
     </div>
   </div>
 
-  <!-- Audio de la voz de Reze cute -->
   <audio id="rezeAudio" preload="auto"
          src="https://res.cloudinary.com/dymmyqlfw/video/upload/v1798655892/odsmaspcc2wyknqlokv8.mp3"></audio>
 
@@ -513,7 +509,6 @@
       window.__codigoValido = false;
       window.__igTocado = false;
 
-      // Marcar cuando el usuario toca el botón de Instagram
       igBtn.addEventListener("click", () => {
         window.__igTocado = true;
       });
@@ -688,7 +683,6 @@
       }
     }
 
-    // ===== Tema rosa cute + audio de Reze =====
     function activarModoCute() {
       if (cuteActivo) return;
       cuteActivo = true;
@@ -724,7 +718,6 @@
         return;
       }
 
-      // ===== Verificar si tocó el botón de Instagram =====
       if (!window.__igTocado) {
         activarModoCute();
         try {
