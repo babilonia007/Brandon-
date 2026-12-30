@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorteo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: transparent;
+      --surface-2: #0a0a0a;
+      --border: #1f1f1f;
+      --border-strong: #2a2a2a;
+      --text: #fafafa;
+      --muted: #71717a;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --danger: #ff2d2d;
+      --success: #00e676;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      text-align: center;
+      transition: background 0.5s ease, color 0.5s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 440px;
+      padding: 0 12px;
+    }
+
+    .card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 20px 0;
+      margin-bottom: 0;
+      text-align: center;
+    }
+    .card + .card {
+      border-top: 1px solid var(--border);
+    }
+    h2 {
+      margin: 0 0 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-align: center;
+      transition: color 0.4s ease, opacity 0.35s ease, transform 0.35s ease;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      text-align: center;
+      margin-top: 10px;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder { color: #52525b; }
+
+    /* ===== Casilla con borde blanco inicial y cambio suave a verde/rojo ===== */
+    .field {
+      position: relative;
+      border-radius: 6px;
+      margin-top: 10px;
+      background: var(--surface-2);
+      box-shadow: 0 0 0 1px #ffffff;
+      transition: box-shadow 0.5s ease, background 0.5s ease,
+                  opacity 0.35s ease, transform 0.35s ease;
+      overflow: hidden;
+      will-change: opacity, transform;
+    }
+    .field input[type="text"] {
+      margin-top: 0;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      color: var(--text);
+      position: relative;
+      z-index: 2;
+      transition: color 0.5s ease, font-weight 0.5s ease;
+    }
+    .field input[type="text"]:focus {
+      border-color: transparent;
+    }
+    .field.valid {
+      background: var(--success);
+      box-shadow: 0 0 0 1px var(--success);
+    }
+    .field.invalid {
+      background: var(--danger);
+      box-shadow: 0 0 0 1px var(--danger);
+    }
+    .field.valid input,
+    .field.invalid input {
+      color: #000;
+      font-weight: 600;
+    }
+    .field.valid input::placeholder,
+    .field.invalid input::placeholder {
+      color: rgba(0,0,0,0.55);
+    }
+    /* ===== Fin bloque ===== */
+
+    input.valid  { color: #000; font-weight: 600; }
+    input.invalid { color: #000; font-weight: 600; }
+
+    /* ===== Botón de Instagram ===== */
+    .ig-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 44px;
+      margin: 10px 0;
+      border-radius: 10px;
+      text-decoration: none;
+      color: #fff;
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      border: none;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.55s ease;
+      will-change: transform;
+      transform-origin: center center;
+    }
+    .ig-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(220,39,67,0.35);
+    }
+    .ig-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+    .ig-btn.attention {
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 0 24px 6px rgba(255,45,45,0.55);
+    }
+
+    .verify-box {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      word-break: break-all;
+      text-align: center;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .verify-box.visible { display: block !important; }
+    .verify-box a { color: var(--text); font-weight: 600; text-decoration: underline; }
+
+    button {
+      width: 100%;
+      margin-top: 18px;
+      padding: 11px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      text-align: center;
+      transition: opacity 0.35s ease, transform 0.35s ease,
+                  background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+      will-change: opacity, transform;
+    }
+    button:hover:not(:disabled) { opacity: 0.85; }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .msg { margin-top: 12px; font-size: 0.8rem; text-align: center; min-height: 18px; }
+    .msg.error { color: var(--danger); }
+    .msg.ok { color: var(--success); }
+
+    /* ===== RULETA ACTUALIZADA ===== */
+    .wheel-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 280px;
+      margin: 12px auto 8px;
+      aspect-ratio: 1 / 1;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid var(--danger);
+      z-index: 5;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+    .wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid var(--bg);
+      box-shadow: 0 0 0 1px var(--border-strong);
+      position: relative;
+      overflow: hidden;
+      transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+    }
+    .wheel-labels {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 300;
+      color: #fafafa;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+      font-size: 0.85rem;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      transform-origin: center center;
+      opacity: 0.78;
+      transition: opacity 0.25s ease;
+    }
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 3;
+      box-shadow: 0 0 0 5px rgba(0,0,0,0.65), 0 0 18px rgba(255,45,45,0.35);
+    }
+    .wheel-center .center-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.42rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .wheel-center .time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: var(--danger);
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px rgba(255,45,45,0.55);
+      animation: pulse 1s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.06); opacity: 0.85; }
+    }
+    /* ===== FIN RULETA ===== */
+
+    .countdown, .winner {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 12px;
+      min-height: 18px;
+    }
+    .winner {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ===== PREMIOS: 2 fotos pegadas, sin texto ni recuadro ===== */
+    .prizes {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0;
+    }
+    .prize {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      text-align: center;
+      flex: 1 1 50%;
+    }
+    .prize img {
+      width: 100%;
+      height: 150px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+    /* ===== FIN PREMIOS ===== */
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      pointer-events: none;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #ffffff;
+        --surface: transparent;
+        --surface-2: #fafafa;
+        --border: #e4e4e7;
+        --border-strong: #d4d4d8;
+        --text: #18181b;
+        --muted: #71717a;
+        --accent: #18181b;
+        --accent-text: #ffffff;
+        --danger: #ff2d2d;
+        --success: #00e676;
+      }
+      input::placeholder { color: #a1a1aa; }
+      .field { box-shadow: 0 0 0 1px #18181b; }
+    }
+
+    /* ========================================================= */
+    /* ===== TEMA ROSA CUTE (cuando no ha tocado Instagram) ===== */
+    /* ========================================================= */
+    body.cute-mode {
+      background: radial-gradient(circle at 50% 20%, #ffd9e8 0%, #ffb6d5 55%, #ff9ec8 100%);
+      color: #6a1b3d;
+    }
+    body.cute-mode h2 { color: #c2447a; letter-spacing: 0.14em; }
+    body.cute-mode .field {
+      background: #fff0f6;
+      box-shadow: 0 0 0 1px #ff8fbf, 0 0 24px rgba(255, 143, 191, 0.55);
+    }
+    body.cute-mode input[type="text"] { color: #6a1b3d; }
+    body.cute-mode button {
+      background: linear-gradient(135deg, #ff8fbf, #ff5fa2);
+      border-color: #ff5fa2;
+      color: #fff;
+    }
+    body.cute-mode .ig-btn {
+      box-shadow: 0 0 0 2px #fff, 0 0 24px rgba(255, 95, 162, 0.55);
+    }
+    body.cute-mode::before {
+      content: "♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡";
+      position: fixed;
+      top: 12px; left: 0; right: 0;
+      text-align: center;
+      font-size: 1.4rem;
+      color: rgba(255, 255, 255, 0.75);
+      letter-spacing: 0.6em;
+      pointer-events: none;
+      animation: floatHearts 2.5s ease-in-out infinite;
+    }
+    @keyframes floatHearts {
+      0%, 100% { transform: translateY(0); opacity: 0.75; }
+      50% { transform: translateY(-6px); opacity: 1; }
+    }
+
+    /* ===== MODO SOLO INSTAGRAM ===== */
+    /* Oculta suavemente todo excepto el botón de Instagram */
+    body.only-ig .hide-during-audio {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.96);
+    }
+    body.only-ig h2 {
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+    }
+    body.only-ig .card + .card { border-top-color: transparent; }
+
+    /* Expansión sutil del encuadre de Instagram (sin cortarse) */
+    body.only-ig .ig-btn {
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="wrap">
+    <div class="card" id="formCard">
+      <h2 id="participarTitle">Participar</h2>
+      <form id="entryForm">
+        <div class="field hide-during-audio" id="f-code">
+          <input id="friendCode" type="text" placeholder="Código amigo" required
+                 maxlength="7" pattern="[A-Z0-9]{3}-[A-Z0-9]{3}"
+                 title="Formato: 3 caracteres, guion, 3 caracteres"
+                 style="text-transform:uppercase; letter-spacing:0.06em;" />
+        </div>
+
+        <a class="ig-btn" id="igBtn" href="https://www.instagram.com/b_.avk/"
+           target="_blank" rel="noopener noreferrer" title="Seguir en Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"></rect>
+            <circle cx="12" cy="12" r="4.2"></circle>
+            <circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </a>
+
+        <div class="field hide-during-audio" id="f-ig">
+          <input id="igUser" type="text" placeholder="Usuario de Instagram" required
+                 maxlength="30" pattern="@?[a-z0-9._]{3,30}"
+                 autocomplete="off" />
+        </div>
+
+        <div id="verifyBox" class="verify-box hide-during-audio">
+          Verificación: <a id="verifyLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+
+        <button id="submitBtn" class="hide-during-audio" type="submit" disabled>Enviar registro</button>
+        <div id="statusMsg" class="msg hide-during-audio"></div>
+      </form>
+    </div>
+
+    <div id="sorteoView" style="display:none;">
+      <div class="card">
+        <h2>Premios</h2>
+        <div id="prizes" class="prizes"></div>
+        <div id="prizesEmpty" style="text-align:center;color:var(--muted);font-size:0.8rem;padding:8px;display:none;">
+          Sin premios configurados.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sorteo</h2>
+        <div class="wheel-wrap" id="wheelWrap" style="display:none;">
+          <div class="wheel-pointer"></div>
+          <div class="wheel" id="wheel">
+            <div class="wheel-labels" id="wheelLabels"></div>
+          </div>
+          <div class="wheel-center">
+            <div class="center-label">Sorteo</div>
+            <div class="time" id="wheelTime">--</div>
+          </div>
+        </div>
+        <div id="wheelEmpty" style="text-align:center;color:var(--muted);font-size:0.8rem;padding:20px;">
+          Aún no hay participantes.
+        </div>
+        <div id="countdown" class="countdown"></div>
+        <div id="winner" class="winner"></div>
+        <!-- En la web pública SOLO se muestra el nombre del ganador -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio de la voz de Reze cute -->
+  <audio id="rezeAudio" preload="auto"
+         src="https://res.cloudinary.com/dymmyqlfw/video/upload/v1798655892/odsmaspcc2wyknqlokv8.mp3"></audio>
+
+  <script>
+    (function() {
+      const igUserInput = document.getElementById("igUser");
+      const verifyBox = document.getElementById("verifyBox");
+      const verifyLink = document.getElementById("verifyLink");
+      const submitBtn = document.getElementById("submitBtn");
+      const codeInput = document.getElementById("friendCode");
+      const fCode = document.getElementById("f-code");
+      const fIg = document.getElementById("f-ig");
+      const igBtn = document.getElementById("igBtn");
+
+      window.__usuarioVerificado = false;
+      window.__codigoValido = false;
+      window.__igTocado = false;
+
+      // Marcar cuando el usuario toca el botón de Instagram
+      igBtn.addEventListener("click", () => {
+        window.__igTocado = true;
+      });
+
+      function actualizarBoton() {
+        submitBtn.disabled = !(window.__usuarioVerificado && window.__codigoValido);
+      }
+
+      function formatearCodigo() {
+        let raw = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (raw.length > 6) raw = raw.slice(0, 6);
+        if (raw.length > 3) {
+          codeInput.value = raw.slice(0, 3) + "-" + raw.slice(3);
+        } else {
+          codeInput.value = raw;
+        }
+        const final = codeInput.value;
+        const valido = /^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(final);
+        window.__codigoValido = valido;
+        codeInput.classList.toggle("valid", valido && final.length > 0);
+        codeInput.classList.toggle("invalid", !valido && final.length > 0);
+        fCode.classList.toggle("valid", valido && final.length > 0);
+        fCode.classList.toggle("invalid", !valido && final.length > 0);
+        actualizarBoton();
+      }
+
+      function validarUsuarioIG(raw) {
+        if (raw.length < 3 || raw.length > 30) return false;
+        if (!/^[a-z0-9._]+$/.test(raw)) return false;
+        if (raw.startsWith(".") || raw.endsWith(".")) return false;
+        if (raw.includes("..")) return false;
+        return true;
+      }
+
+      function actualizarVerificacion() {
+        let raw = igUserInput.value.trim().replace(/^@/, "").toLowerCase();
+        igUserInput.value = raw;
+
+        if (raw.length === 0) {
+          verifyBox.style.display = "none";
+          verifyBox.classList.remove("visible");
+          verifyLink.textContent = "";
+          igUserInput.classList.remove("valid", "invalid");
+          fIg.classList.remove("valid", "invalid");
+          window.__usuarioVerificado = false;
+          actualizarBoton();
+          return;
+        }
+
+        if (validarUsuarioIG(raw)) {
+          verifyBox.style.display = "block";
+          verifyBox.classList.add("visible");
+          verifyLink.href = "https://www.instagram.com/" + raw + "/";
+          verifyLink.textContent = "@" + raw;
+          igUserInput.classList.add("valid");
+          igUserInput.classList.remove("invalid");
+          fIg.classList.add("valid");
+          fIg.classList.remove("invalid");
+          window.__usuarioVerificado = true;
+        } else {
+          verifyBox.style.display = "block";
+          verifyBox.classList.add("visible");
+          verifyLink.href = "#";
+          verifyLink.textContent = "(usuario inválido)";
+          igUserInput.classList.add("invalid");
+          igUserInput.classList.remove("valid");
+          fIg.classList.add("invalid");
+          fIg.classList.remove("valid");
+          window.__usuarioVerificado = false;
+        }
+        actualizarBoton();
+      }
+
+      codeInput.addEventListener("input", formatearCodigo);
+      codeInput.addEventListener("keyup", formatearCodigo);
+      codeInput.addEventListener("change", formatearCodigo);
+      codeInput.addEventListener("paste", function() { setTimeout(formatearCodigo, 10); });
+
+      igUserInput.addEventListener("input", actualizarVerificacion);
+      igUserInput.addEventListener("keyup", actualizarVerificacion);
+      igUserInput.addEventListener("change", actualizarVerificacion);
+      igUserInput.addEventListener("paste", function() { setTimeout(actualizarVerificacion, 10); });
+    })();
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, query, orderBy, doc, onSnapshot,
+      where, getDocs, serverTimestamp, setDoc, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD65gOZ6LEVMBZTx67OpSNI9NiUPZUDlec",
+      authDomain: "brandon-2004.firebaseapp.com",
+      databaseURL: "https://brandon-2004-default-rtdb.firebaseio.com",
+      projectId: "brandon-2004",
+      storageBucket: "brandon-2004.firebasestorage.app",
+      messagingSenderId: "1018060748391",
+      appId: "1:1018060748391:web:5e52baf3914ed72c2c46c2"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, "participantes_sorteo");
+    const configDocRef = doc(db, "config", "sorteo");
+
+    const formCard = document.getElementById("formCard");
+    const sorteoView = document.getElementById("sorteoView");
+    const form = document.getElementById("entryForm");
+    const codeInput = document.getElementById("friendCode");
+    const igUserInput = document.getElementById("igUser");
+    const verifyBox = document.getElementById("verifyBox");
+    const statusMsg = document.getElementById("statusMsg");
+    const submitBtn = document.getElementById("submitBtn");
+    const igBtn = document.getElementById("igBtn");
+    const toast = document.getElementById("toast");
+    const wheel = document.getElementById("wheel");
+    const wheelWrap = document.getElementById("wheelWrap");
+    const wheelLabels = document.getElementById("wheelLabels");
+    const wheelTime = document.getElementById("wheelTime");
+    const wheelEmpty = document.getElementById("wheelEmpty");
+    const countdownEl = document.getElementById("countdown");
+    const winnerEl = document.getElementById("winner");
+    const prizesEl = document.getElementById("prizes");
+    const prizesEmpty = document.getElementById("prizesEmpty");
+    const fCode = document.getElementById("f-code");
+    const fIg = document.getElementById("f-ig");
+    const rezeAudio = document.getElementById("rezeAudio");
+
+    const COLORS = ["#1f1f1f", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#27272a", "#3f3f46", "#52525b"];
+
+    const AUTO_DELETE_DELAY_MS = 6000;
+
+    let participantes = [];
+    let girando = false;
+    let fechaSorteoMs = null;
+    let ganadorGuardado = null;
+    let autoEliminar = true;
+    let yaAutoEliminado = false;
+    let yaParticipo = localStorage.getItem("yaParticipo") === "1";
+    let cuteActivo = false;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3200);
+    }
+
+    function mostrarSorteo() {
+      formCard.style.display = "none";
+      sorteoView.style.display = "block";
+      dibujarRuleta();
+    }
+
+    function mostrarFormulario() {
+      formCard.style.display = "block";
+      sorteoView.style.display = "none";
+    }
+
+    if (yaParticipo) {
+      mostrarSorteo();
+    } else {
+      mostrarFormulario();
+    }
+
+    function revisarSiReiniciaron() {
+      if (yaParticipo && participantes.length === 0 && !ganadorGuardado) {
+        yaParticipo = false;
+        localStorage.removeItem("yaParticipo");
+        mostrarFormulario();
+      }
+    }
+
+    // ===== Tema rosa cute + audio de Reze =====
+    function activarModoCute() {
+      if (cuteActivo) return;
+      cuteActivo = true;
+      document.body.classList.add("cute-mode");
+      document.body.classList.add("only-ig");
+      igBtn.classList.add("attention");
+    }
+    function quitarModoCute() {
+      if (!cuteActivo) return;
+      cuteActivo = false;
+      document.body.classList.remove("cute-mode");
+      document.body.classList.remove("only-ig");
+      igBtn.classList.remove("attention");
+    }
+    rezeAudio.addEventListener("ended", quitarModoCute);
+    rezeAudio.addEventListener("pause", () => {
+      if (rezeAudio.ended) quitarModoCute();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusMsg.textContent = "";
+      statusMsg.className = "msg";
+
+      if (!window.__codigoValido) {
+        statusMsg.textContent = "El código amigo debe tener formato ABC-123.";
+        statusMsg.classList.add("error");
+        return;
+      }
+      if (!window.__usuarioVerificado) {
+        statusMsg.textContent = "Verifica tu usuario de Instagram primero.";
+        statusMsg.classList.add("error");
+        return;
+      }
+
+      // ===== Verificar si tocó el botón de Instagram =====
+      if (!window.__igTocado) {
+        activarModoCute();
+        try {
+          rezeAudio.currentTime = 0;
+          rezeAudio.play().catch((err) => {
+            console.warn("Audio bloqueado:", err);
+            quitarModoCute();
+          });
+        } catch (err) {
+          quitarModoCute();
+        }
+        return;
+      }
+
+      const codigo = codeInput.value.trim().toUpperCase();
+      const ig = igUserInput.value.trim().replace(/^@/, "").toLowerCase();
+      if (!codigo || !ig) {
+        statusMsg.textContent = "Completa todos los campos.";
+        statusMsg.classList.add("error");
+        return;
+      }
+
+      try {
+        const [dupC, dupI] = await Promise.all([
+          getDocs(query(colRef, where("codigoAmigoAkinator", "==", codigo))),
+          getDocs(query(colRef, where("usuarioInstagram", "==", ig)))
+        ]);
+        if (!dupC.empty) {
+          statusMsg.textContent = "Ese código amigo ya está registrado.";
+          statusMsg.classList.add("error");
+          showToast("Código amigo duplicado");
+          return;
+        }
+        if (!dupI.empty) {
+          statusMsg.textContent = "Ese usuario de Instagram ya está registrado.";
+          statusMsg.classList.add("error");
+          showToast("Usuario de Instagram duplicado");
+          return;
+        }
+        await addDoc(colRef, {
+          codigoAmigoAkinator: codigo,
+          usuarioInstagram: ig,
+          igConfirmado: true,
+          estadoVerificacion: "pendiente",
+          creadoEn: serverTimestamp()
+        });
+        yaParticipo = true;
+        localStorage.setItem("yaParticipo", "1");
+        form.reset();
+        verifyBox.style.display = "none";
+        verifyBox.classList.remove("visible");
+        codeInput.classList.remove("valid", "invalid");
+        igUserInput.classList.remove("valid", "invalid");
+        fCode.classList.remove("valid", "invalid");
+        fIg.classList.remove("valid", "invalid");
+        submitBtn.disabled = true;
+        window.__usuarioVerificado = false;
+        window.__codigoValido = false;
+        showToast("Registro exitoso");
+        mostrarSorteo();
+      } catch (err) {
+        console.error(err);
+        statusMsg.textContent = "Error al guardar.";
+        statusMsg.classList.add("error");
+        showToast("Error al guardar");
+      }
+    });
+
+    const q = query(colRef, orderBy("creadoEn", "asc"));
+    onSnapshot(q, (snapshot) => {
+      participantes = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      revisarSiReiniciaron();
+      if (sorteoView.style.display !== "none") dibujarRuleta();
+
+      if (ganadorGuardado && autoEliminar && participantes.length > 0 && !yaAutoEliminado) {
+        yaAutoEliminado = true;
+        setTimeout(() => { eliminarParticipantesAuto(); }, AUTO_DELETE_DELAY_MS);
+      }
+    });
+
+    async function eliminarParticipantesAuto() {
+      try {
+        const snap = await getDocs(colRef);
+        if (snap.empty) return;
+        const docs = snap.docs;
+        const CHUNK = 500;
+        for (let i = 0; i < docs.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + CHUNK).forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    onSnapshot(configDocRef, (docSnap) => {
+      if (!docSnap.exists()) {
+        countdownEl.textContent = "Fecha de sorteo no definida.";
+        wheelTime.textContent = "--";
+        renderPremios([]);
+        return;
+      }
+      const data = docSnap.data();
+      if (data.fechaSorteo && data.fechaSorteo.toDate) {
+        fechaSorteoMs = data.fechaSorteo.toDate().getTime();
+      } else if (typeof data.fechaSorteo === "number") {
+        fechaSorteoMs = data.fechaSorteo;
+      }
+      if (typeof data.autoEliminarParticipantes === "boolean") {
+        autoEliminar = data.autoEliminarParticipantes;
+      }
+      if (data.ganador) {
+        ganadorGuardado = data.ganador;
+        winnerEl.textContent = data.ganador;
+      } else {
+        ganadorGuardado = null;
+        winnerEl.textContent = "";
+        yaAutoEliminado = false;
+      }
+      renderPremios(data.premios || []);
+    });
+
+    function convertirDriveUrl(url) {
+      if (!url) return url;
+      if (url.includes("lh3.googleusercontent.com") || url.includes("/thumbnail?id=")) {
+        return url;
+      }
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return "https://drive.google.com/thumbnail?id=" + match[1] + "&sz=w600";
+      }
+      return url;
+    }
+
+    function renderPremios(premios) {
+      prizesEl.innerHTML = "";
+      const validos = (premios || []).filter((p) => p && p.imagenUrl).slice(0, 2);
+      if (!validos.length) {
+        prizesEmpty.style.display = "block";
+        return;
+      }
+      prizesEmpty.style.display = "none";
+      validos.forEach((p, idx) => {
+        const div = document.createElement("div");
+        div.className = "prize";
+        const img = document.createElement("img");
+        img.src = convertirDriveUrl(p.imagenUrl);
+        img.alt = "Premio " + (idx + 1);
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.style.display = "none"; };
+        div.appendChild(img);
+        prizesEl.appendChild(div);
+      });
+    }
+
+    function truncarNombre(nombre) {
+      const limpio = (nombre || "").trim();
+      if (limpio.length <= 4) return limpio;
+      return limpio.slice(0, 4);
+    }
+
+    function dibujarRuleta() {
+      if (participantes.length === 0) {
+        wheelWrap.style.display = "none";
+        wheelEmpty.style.display = "block";
+        return;
+      }
+      wheelWrap.style.display = "block";
+      wheelEmpty.style.display = "none";
+
+      const n = participantes.length;
+      const seg = 360 / n;
+
+      const stops = [];
+      for (let i = 0; i < n; i++) {
+        stops.push(`${COLORS[i % COLORS.length]} ${i * seg}deg ${(i + 1) * seg}deg`);
+      }
+      wheel.style.background = `conic-gradient(${stops.join(",")})`;
+
+      wheelLabels.innerHTML = "";
+      const radio = wheel.clientWidth / 2;
+      if (radio === 0) return;
+
+      const tamanoBase = Math.max(10, Math.min(16, (radio / n) * 0.95));
+
+      participantes.forEach((p, i) => {
+        const angleDeg = i * seg + seg / 2;
+        const angleRad = (angleDeg - 90) * Math.PI / 180;
+
+        const el = document.createElement("div");
+        el.className = "wheel-label";
+        const nombre = truncarNombre(p.usuarioInstagram || "");
+        el.textContent = nombre || "?";
+
+        const factor = (nombre || "").length > 8 ? 0.85 : 1;
+        el.style.fontSize = (tamanoBase * factor) + "px";
+
+        const distancia = radio * 0.60;
+        const x = Math.cos(angleRad) * distancia;
+        const y = Math.sin(angleRad) * distancia;
+
+        el.style.transform =
+          `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${angleDeg}deg)`;
+
+        wheelLabels.appendChild(el);
+      });
+    }
+
+    let rotacionActual = 0;
+
+    async function girarRuletaYGuardar() {
+      if (girando || participantes.length === 0 || ganadorGuardado) return;
+      girando = true;
+      winnerEl.textContent = "";
+      countdownEl.textContent = "Girando...";
+      wheelTime.textContent = "•••";
+      const n = participantes.length;
+      const seg = 360 / n;
+      const ganadorIdx = Math.floor(Math.random() * n);
+      const anguloObjetivo = 360 - (ganadorIdx * seg + seg / 2);
+      rotacionActual += 5 * 360 + anguloObjetivo;
+      wheel.style.transform = `rotate(${rotacionActual}deg)`;
+      setTimeout(async () => {
+        const ganador = participantes[ganadorIdx];
+        const nombre = ganador.usuarioInstagram || "Sin nombre";
+        winnerEl.textContent = nombre;
+        girando = false;
+        try {
+          await setDoc(configDocRef, {
+            ganador: nombre,
+            ganadorCodigo: ganador.codigoAmigoAkinator || "",
+            ganadorInstagram: ganador.usuarioInstagram || ""
+          }, { merge: true });
+        } catch (e) {
+          console.error(e);
+        }
+      }, 4200);
+    }
+
+    setInterval(() => {
+      if (!fechaSorteoMs) return;
+      if (ganadorGuardado || girando || participantes.length === 0) {
+        if (ganadorGuardado) wheelTime.textContent = "FIN";
+        return;
+      }
+      const restante = fechaSorteoMs - Date.now();
+      if (restante <= 0) {
+        wheelTime.textContent = "0s";
+        girarRuletaYGuardar();
+      } else {
+        const seg = Math.ceil(restante / 1000);
+        countdownEl.textContent = "El sorteo comienza en " + seg + "s";
+        wheelTime.textContent = seg + "s";
+      }
+    }, 200);
+  </script>
+</body>
+</html>
