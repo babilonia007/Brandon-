@@ -27,16 +27,7 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center}
   #winImported .window-body{padding:0;align-items:stretch;justify-content:stretch;overflow:hidden}
   .imported-frame{width:100%;height:100%;border:0;display:block;background:var(--bg)}
-  .view-tabs{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;
-    transform:translateX(-50%);display:flex;align-items:center;gap:8px;
-    padding:6px;border:1px solid rgba(255,255,255,.12);border-radius:999px;
-    background:rgba(12,12,16,.82);backdrop-filter:blur(12px);z-index:10}
-  .view-tab{width:36px;height:36px;padding:8px;border:1px solid transparent;border-radius:50%;
-    background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
-  .view-tab svg{width:18px;height:18px;display:block}
-  .view-tab[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
   #winReal .window-body{padding:0;justify-content:flex-start;align-items:stretch}
-  #winReal .ig-header{padding-top:calc(58px + env(safe-area-inset-top))}
 
   .ig{
     width:100%;height:100%;max-width:none;
@@ -141,19 +132,6 @@
 </head>
 <body>
 <div class="stage">
-  <nav class="view-tabs" aria-label="Cambiar de pestaña">
-    <button class="view-tab" type="button" data-view="winImported" aria-label="Sorteos" aria-pressed="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2"></circle>
-        <path d="M12 3v7m9 2h-7m-2 9v-7m-9-2h7"></path>
-      </svg>
-    </button>
-    <button class="view-tab" type="button" data-view="winReal" aria-label="Vida Real" aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="8" r="4"></circle><path d="M5 21a7 7 0 0 1 14 0"></path>
-      </svg>
-    </button>
-  </nav>
   <main class="side-by-side" id="row">
     <section class="window" id="winImported" aria-label="Archivo importado">
       <div class="window-body">
@@ -278,23 +256,6 @@
   const row = document.getElementById("row");
   const winImported = document.getElementById("winImported");
   const real = document.getElementById("winReal");
-  const viewTabs = document.querySelectorAll(".view-tab");
-
-  function updateViewTabs() {
-    const rowLeft = row.getBoundingClientRect().left;
-    const activeView = Math.abs(real.getBoundingClientRect().left - rowLeft) <
-      Math.abs(winImported.getBoundingClientRect().left - rowLeft) ? "winReal" : "winImported";
-    viewTabs.forEach(button => {
-      button.setAttribute("aria-pressed", String(button.dataset.view === activeView));
-    });
-  }
-
-  viewTabs.forEach(button => {
-    button.addEventListener("click", () => {
-      document.getElementById(button.dataset.view).scrollIntoView({ behavior: "smooth", inline: "start" });
-    });
-  });
-  row.addEventListener("scroll", updateViewTabs, { passive: true });
 
   let startX = 0, startY = 0, dragging = false;
   row.addEventListener("touchstart", (e) => {
