@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Sorteo · Vida Real</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050507; --surface:#0a0a0c; --border:#1a1a20;
+    --text:#fafafa; --muted:#71717a; --accent:#fff;
+    --green:#00e676; --blue:#60a5fa; --danger:#ff2d2d;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100dvh;overflow:hidden;background:var(--bg);color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+    overscroll-behavior:none}
+
+  .stage{position:relative;width:100%;height:100dvh;display:flex;flex-direction:column}
+  .side-by-side{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch}
+  .side-by-side::-webkit-scrollbar{display:none}
+  .window{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;
+    display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .window-body{flex:1;min-height:0;overflow-y:auto;padding:70px 16px 90px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #winImported .window-body{padding:0;align-items:stretch;justify-content:stretch;overflow:hidden}
+  .imported-frame{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+  #winReal .window-body{padding:0;justify-content:flex-start;align-items:stretch}
+
+  .ig{
+    width:100%;height:100%;max-width:none;
+    background:var(--surface);
+    border:none;border-radius:0;box-shadow:none;
+    display:flex;flex-direction:column;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .ig-header{display:flex;align-items:center;gap:12px;padding:16px;
+    border-bottom:1px solid #16161c;
+    padding-top:calc(16px + env(safe-area-inset-top))}
+  .ig-avatar-ring{padding:2px;border-radius:50%;
+    background:linear-gradient(45deg,#f09433 0%,#dc2743 50%,#bc1888 100%);
+    flex-shrink:0}
+  .ig-avatar{width:44px;height:44px;border-radius:50%;
+    background:#18181d;border:2px solid var(--surface);
+    display:grid;place-items:center;font-weight:700;font-size:.85rem;color:#e4e4e7}
+  .ig-identity{flex:1;min-width:0}
+  .ig-name-row{display:flex;align-items:center;gap:5px}
+  .ig-identity strong{font-size:.88rem;color:#f4f4f5;font-weight:600}
+  .ig-verified{width:14px;height:14px;color:#60a5fa;flex-shrink:0}
+  .ig-identity small{display:block;font-size:.72rem;color:#8a8a96;margin-top:1px}
+  .follow-btn{margin-left:auto;padding:7px 14px;border-radius:8px;
+    border:1px solid #e4e4e7;background:#f4f4f5;color:#09090b;
+    font-size:.75rem;font-weight:600;cursor:pointer;flex-shrink:0}
+  .follow-btn.on{background:transparent;color:#d4d4d8;border-color:#2f2f38}
+
+  .ig-stories{display:flex;gap:14px;padding:12px 16px;
+    border-bottom:1px solid #16161c;overflow-x:auto;scrollbar-width:none}
+  .ig-stories::-webkit-scrollbar{display:none}
+  .ig-story{flex-shrink:0;text-align:center;cursor:pointer}
+  .ig-story-ring{padding:2px;border-radius:50%;
+    background:linear-gradient(45deg,#f09433 0%,#dc2743 50%,#bc1888 100%);
+    display:inline-block}
+  .ig-story-inner{width:54px;height:54px;border-radius:50%;
+    background:#18181d;border:2px solid var(--surface);
+    display:grid;place-items:center;font-size:.75rem;font-weight:600;color:#d4d4d8}
+  .ig-story small{display:block;margin-top:4px;font-size:.66rem;color:#b4b4be;
+    max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .ig-stats{display:grid;grid-template-columns:repeat(3,1fr);
+    gap:4px;padding:12px 16px;border-bottom:1px solid #16161c}
+  .ig-stat{text-align:center}
+  .ig-stat strong{display:block;font-size:.85rem;color:#f4f4f5;font-weight:600}
+  .ig-stat small{display:block;font-size:.68rem;color:#8a8a96;margin-top:2px}
+
+  .ig-bio{padding:12px 16px;border-bottom:1px solid #16161c;
+    font-size:.76rem;color:#b4b4be;line-height:1.5}
+  .ig-bio strong{color:#f4f4f5;font-weight:600}
+  .ig-bio .ig-link{color:#60a5fa;text-decoration:none;font-weight:500}
+
+  .ig-post-media{aspect-ratio:1/1;
+    background:
+      radial-gradient(circle at 30% 30%,rgba(96,165,250,.18),transparent 55%),
+      linear-gradient(145deg,#0d0d11 0%,#16161d 55%,#050507 100%);
+    display:flex;flex-direction:column;justify-content:flex-end;
+    padding:18px;position:relative}
+  .ig-post-tag{position:absolute;top:14px;left:14px;
+    padding:4px 9px;border-radius:999px;
+    background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);
+    font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;
+    color:#e4e4e7;font-weight:600;backdrop-filter:blur(8px)}
+  .ig-post-media h3{font-size:1.05rem;font-weight:600;color:#fafafa;line-height:1.3}
+  .ig-post-media p{font-size:.75rem;color:#a1a1aa;margin-top:4px}
+
+  .ig-actions{display:flex;align-items:center;gap:14px;padding:12px 16px 6px}
+  .ig-action{background:none;border:none;padding:0;cursor:pointer;
+    color:#e4e4e7;display:flex;align-items:center;gap:6px;
+    font-size:.75rem;font-weight:500}
+  .ig-action svg{width:20px;height:20px}
+  .ig-action.liked svg{color:#ff3b5c;fill:#ff3b5c}
+  .ig-action.liked{color:#ff3b5c}
+  .ig-action.bookmark{margin-left:auto}
+
+  .ig-likes{padding:4px 16px 10px;font-size:.78rem;color:#f4f4f5;font-weight:600}
+  .ig-caption{padding:0 16px 12px;font-size:.78rem;color:#b4b4be;line-height:1.5}
+  .ig-caption strong{color:#f4f4f5;margin-right:4px;font-weight:600}
+
+  .ig-comments{padding:0 16px;max-height:180px;overflow-y:auto;
+    display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+  .ig-comment{display:flex;gap:8px;font-size:.76rem;line-height:1.45}
+  .ig-comment-avatar{width:24px;height:24px;border-radius:50%;
+    background:#18181d;border:1px solid #26262e;
+    display:grid;place-items:center;
+    font-size:.6rem;font-weight:700;color:#a1a1aa;flex-shrink:0}
+  .ig-comment-body{flex:1;min-width:0}
+  .ig-comment-body strong{color:#f4f4f5;font-weight:600;margin-right:4px}
+  .ig-comment-body span{color:#b4b4be}
+  .ig-comment-time{display:block;font-size:.66rem;color:#71717a;margin-top:2px}
+
+  .ig-comment-form{display:flex;gap:8px;padding:12px 16px 16px;
+    border-top:1px solid #16161c;align-items:center;
+    padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .ig-comment-form .ig-comment-avatar{width:28px;height:28px;font-size:.65rem}
+  .ig-comment-form input{flex:1;min-width:0;border:none;background:transparent;
+    padding:8px 0;font-size:.78rem;color:#f4f4f5;outline:none;font-family:inherit}
+  .ig-comment-form input::placeholder{color:#71717a}
+  .ig-submit{padding:6px 0;border:none;background:transparent;
+    color:#60a5fa;font-size:.76rem;font-weight:600;cursor:pointer}
+  .ig-submit:disabled{opacity:.4;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="stage">
+  <main class="side-by-side" id="row">
+    <section class="window" id="winImported" aria-label="Archivo importado">
+      <div class="window-body">
+        <iframe class="imported-frame" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;es&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+  &lt;title&gt;Sorteo&lt;/title&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin&gt;
+  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@200;300;400&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+  &lt;style&gt;
+    :root {
+      --bg: #000000;
+      --surface: transparent;
+      --surface-2: #0a0a0a;
+      --border: #1f1f1f;
+      --border-strong: #2a2a2a;
+      --text: #fafafa;
+      --muted: #71717a;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --danger: #ff2d2d;
+      --success: #00e676;
+      --field-focus-bg: #1c1c1c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, sans-serif; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+      text-align: center;
+      transition: background 0.5s ease, color 0.5s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { width: 100%; max-width: 440px; padding: 0 12px; contain: layout style paint; }
+
+    .card { background: transparent; border: none; border-radius: 0; padding: 20px 0; margin-bottom: 0; text-align: center; }
+    .card + .card { border-top: 1px solid var(--border); }
+    h2 { margin: 0 0 16px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-align: center; }
+    input[type=&quot;text&quot;] { width: 100%; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font-size: 0.9rem; outline: none; text-align: center; margin-top: 10px; }
+    input::placeholder { color: #52525b; }
+
+    .field { position: relative; border-radius: 6px; margin-top: 10px; background: var(--surface-2); box-shadow: 0 0 0 1px #ffffff; }
+    .field input[type=&quot;text&quot;] { margin-top: 0; border: none; box-shadow: none; background: transparent; color: var(--text); position: relative; z-index: 2; }
+    .field.valid { background: var(--success); box-shadow: 0 0 0 1px var(--success); }
+    .field.invalid { background: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+    .field.valid input, .field.invalid input { color: #000; font-weight: 600; }
+    .field.valid input::placeholder, .field.invalid input::placeholder { color: rgba(0,0,0,0.55); }
+
+    .ig-btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 44px; margin: 10px 0; border-radius: 10px; text-decoration: none; color: #fff; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); border: none; }
+    .ig-btn svg { width: 22px; height: 22px; display: block; }
+
+    .verify-box { display: none; margin-top: 8px; padding: 10px 12px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); word-break: break-all; text-align: center; }
+    .verify-box.visible { display: block !important; }
+    .verify-box a { color: var(--text); font-weight: 600; text-decoration: underline; }
+
+    button { width: 100%; margin-top: 18px; padding: 11px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--accent-text); font-weight: 600; font-size: 0.9rem; cursor: pointer; text-align: center; }
+    button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .msg { margin-top: 12px; font-size: 0.8rem; text-align: center; min-height: 18px; }
+    .msg.error { color: var(--danger); }
+    .msg.ok { color: var(--success); }
+
+    .wheel-wrap { position: relative; width: 100%; max-width: 280px; margin: 12px auto 8px; aspect-ratio: 1 / 1; }
+    .wheel-pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 11px solid transparent; border-right: 11px solid transparent; border-top: 20px solid var(--danger); z-index: 5; }
+    .wheel { width: 100%; height: 100%; border-radius: 50%; border: 4px solid var(--bg); box-shadow: 0 0 0 1px var(--border-strong); position: relative; overflow: hidden; transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99); }
+    .wheel-labels { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .wheel-label { position: absolute; top: 50%; left: 50%; font-family: &#x27;JetBrains Mono&#x27;, ui-monospace, monospace; font-weight: 300; color: #fafafa; white-space: nowrap; font-size: 0.85rem; writing-mode: vertical-rl; text-orientation: mixed; transform-origin: center center; opacity: 0.78; }
+    .wheel-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 28%; height: 28%; border-radius: 50%; background: var(--bg); border: 1px solid var(--border-strong); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 3; }
+    .wheel-center .center-label { font-family: &#x27;JetBrains Mono&#x27;, monospace; font-size: 0.42rem; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
+    .wheel-center .time { font-family: &#x27;JetBrains Mono&#x27;, monospace; font-size: 0.95rem; font-weight: 300; color: var(--danger); }
+
+    .countdown, .winner { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 12px; min-height: 18px; }
+    .winner { font-size: 0.95rem; font-weight: 700; color: var(--text); }
+
+    .prizes { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0; }
+    .prize { background: transparent; border: none; padding: 0; margin: 0; text-align: center; flex: 1 1 50%; }
+    .prize img { width: 100%; height: 150px; object-fit: contain; display: block; margin: 0 auto; }
+
+    .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px); background: var(--accent); color: var(--accent-text); padding: 10px 18px; border-radius: 6px; font-weight: 600; font-size: 0.82rem; opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease; z-index: 999; pointer-events: none; max-width: 90%; text-align: center; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #ffffff;
+        --surface: transparent;
+        --surface-2: #fafafa;
+        --border: #e4e4e7;
+        --border-strong: #d4d4d8;
+        --text: #18181b;
+        --muted: #71717a;
+        --accent: #18181b;
+        --accent-text: #ffffff;
+        --danger: #ff2d2d;
+        --success: #00e676;
+        --field-focus-bg: #ededed;
+      }
+      input::placeholder { color: #a1a1aa; }
+      .field { box-shadow: 0 0 0 1px #18181b; }
+    }
+
+    body.cute-mode {
+      background: radial-gradient(circle at 50% 20%, #ffd9e8 0%, #ffb6d5 55%, #ff9ec8 100%);
+      color: #6a1b3d;
+    }
+    body.cute-mode h2 { color: #c2447a; letter-spacing: 0.14em; }
+    body.cute-mode .field { background: #fff0f6; box-shadow: 0 0 0 1px #ff8fbf, 0 0 24px rgba(255, 143, 191, 0.55); }
+    body.cute-mode input[type=&quot;text&quot;] { color: #6a1b3d; }
+    body.cute-mode button { background: linear-gradient(135deg, #ff8fbf, #ff5fa2); border-color: #ff5fa2; color: #fff; }
+    body.cute-mode .ig-btn { box-shadow: 0 0 0 2px #fff, 0 0 24px rgba(255, 95, 162, 0.55); }
+    body.cute-mode::before {
+      content: &quot;♡ ♡ ♡ ♡ ♡ ♡ ♡ ♡&quot;;
+      position: fixed; top: 12px; left: 0; right: 0;
+      text-align: center; font-size: 1.4rem;
+      color: rgba(255, 255, 255, 0.75); letter-spacing: 0.6em;
+      pointer-events: none;
+    }
+    body.only-ig .hide-during-audio { opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.96); }
+    body.only-ig h2 { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+    body.only-ig .card + .card { border-top-color: transparent; }
+    body.only-ig .ig-btn { transform: scale(1.04); }
+
+    /* ========================================================= */
+    /* ===== BOTÓN DE AYUDA ===== */
+    /* ========================================================= */
+    .help-fab {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: &#x27;JetBrains Mono&#x27;, ui-monospace, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+    .help-fab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .help-fab.hidden { opacity: 0; pointer-events: none; }
+
+    .quest { max-height: 0; overflow: hidden; opacity: 0; margin-bottom: 0; padding: 0 14px; }
+    body.help-mode .quest {
+      max-height: 200px; opacity: 1; margin-bottom: 16px;
+      padding: 14px; background: #0a0a0a;
+      border: 1px solid var(--border-strong); border-radius: 10px; text-align: left;
+    }
+    .quest h3 { margin: 0 0 12px; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-family: &#x27;JetBrains Mono&#x27;, monospace; font-weight: 600; }
+    .quest .track { display: flex; justify-content: space-between; align-items: center; position: relative; padding: 0 6px; }
+    .quest .track::before { content: &quot;&quot;; position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: var(--border); z-index: 0; }
+    .quest .track .fill { position: absolute; left: 10px; top: 50%; height: 2px; background: var(--success); z-index: 1; width: 0; }
+    .checkpoint { width: 28px; height: 28px; border-radius: 50%; background: #0a0a0a; border: 2px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--muted); position: relative; z-index: 2; }
+    .checkpoint.done { background: var(--success); border-color: var(--success); color: #000; font-weight: 700; }
+    .quest .labels { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); margin-top: 8px; padding: 0 2px; }
+    .quest .labels span { flex: 1; text-align: center; }
+
+    body.help-mode .dim { opacity: 0.25; pointer-events: none; }
+    body.help-mode .frame { position: relative; z-index: 3; }
+    body.help-mode .frame::before,
+    body.help-mode .frame::after,
+    body.help-mode .frame .corner-b::before,
+    body.help-mode .frame .corner-b::after {
+      content: &quot;&quot;; position: absolute; width: 18px; height: 18px;
+      border: 2px solid var(--accent); pointer-events: none; z-index: 5;
+    }
+    body.help-mode .frame::before { top: -6px; left: -6px; border-right: none; border-bottom: none; border-top-left-radius: 6px; }
+    body.help-mode .frame::after  { top: -6px; right: -6px; border-left: none; border-bottom: none; border-top-right-radius: 6px; }
+    body.help-mode .frame .corner-b::before { bottom: -6px; left: -6px; border-right: none; border-top: none; border-bottom-left-radius: 6px; }
+    body.help-mode .frame .corner-b::after  { bottom: -6px; right: -6px; border-left: none; border-top: none; border-bottom-right-radius: 6px; }
+
+    body.help-mode .frame.field input[type=&quot;text&quot;] {
+      background: var(--field-focus-bg) !important;
+      color: var(--text) !important;
+      font-family: inherit !important;
+      font-size: 0.9rem !important;
+      font-weight: 400 !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+    }
+    body.help-mode .frame.field input[type=&quot;text&quot;]::placeholder { color: #8a8a95 !important; }
+
+    body.help-mode .frame .step-label { opacity: 1; }
+    .step-label {
+      position: absolute; top: -26px; left: 0;
+      font-size: 0.62rem; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent);
+      font-family: &#x27;JetBrains Mono&#x27;, monospace;
+      opacity: 0; font-weight: 600; pointer-events: none; z-index: 6;
+    }
+
+    @media (prefers-color-scheme: light) {
+      body.help-mode .frame.field input[type=&quot;text&quot;] {
+        background: var(--field-focus-bg) !important;
+        color: #18181b !important;
+      }
+      body.help-mode .frame.field input[type=&quot;text&quot;]::placeholder { color: #a1a1aa !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;toast&quot; id=&quot;toast&quot;&gt;&lt;/div&gt;
+
+  &lt;button class=&quot;help-fab&quot; id=&quot;helpFab&quot; title=&quot;Ayuda&quot; aria-label=&quot;Ayuda&quot;&gt;?&lt;/button&gt;
+
+  &lt;div class=&quot;wrap&quot;&gt;
+    &lt;div class=&quot;card&quot; id=&quot;formCard&quot;&gt;
+      &lt;h2 id=&quot;participarTitle&quot;&gt;Participar&lt;/h2&gt;
+
+      &lt;div class=&quot;quest&quot;&gt;
+        &lt;h3&gt;Tu misión&lt;/h3&gt;
+        &lt;div class=&quot;track&quot;&gt;
+          &lt;div class=&quot;fill&quot; id=&quot;qfill&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;checkpoint&quot; data-i=&quot;0&quot;&gt;1&lt;/div&gt;
+          &lt;div class=&quot;checkpoint&quot; data-i=&quot;1&quot;&gt;2&lt;/div&gt;
+          &lt;div class=&quot;checkpoint&quot; data-i=&quot;2&quot;&gt;3&lt;/div&gt;
+          &lt;div class=&quot;checkpoint&quot; data-i=&quot;3&quot;&gt;4&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;labels&quot;&gt;
+          &lt;span&gt;Código&lt;/span&gt;&lt;span&gt;Instagram&lt;/span&gt;&lt;span&gt;Usuario&lt;/span&gt;&lt;span&gt;Enviar&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;form id=&quot;entryForm&quot;&gt;
+        &lt;div class=&quot;field hide-during-audio wrap-step&quot; id=&quot;f-code&quot; data-step=&quot;0&quot;&gt;
+          &lt;span class=&quot;step-label&quot;&gt;PASO 1 · CÓDIGO AMIGO&lt;/span&gt;
+          &lt;input id=&quot;friendCode&quot; type=&quot;text&quot; placeholder=&quot;Código amigo&quot; required
+                 maxlength=&quot;7&quot; pattern=&quot;[A-Z0-9]{3}-[A-Z0-9]{3}&quot;
+                 style=&quot;text-transform:uppercase; letter-spacing:0.06em;&quot; /&gt;
+          &lt;span class=&quot;corner-b&quot;&gt;&lt;/span&gt;
+        &lt;/div&gt;
+
+        &lt;a class=&quot;ig-btn wrap-step&quot; id=&quot;igBtn&quot; data-step=&quot;1&quot;
+           href=&quot;https://www.instagram.com/braan.avkn?knvt=a2x1emYydXoxY3dx&quot;
+           target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; title=&quot;Seguir en Instagram&quot;&gt;
+          &lt;span class=&quot;step-label&quot;&gt;PASO 2 · SEGUIR EN INSTAGRAM&lt;/span&gt;
+          &lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot;
+               stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;
+            &lt;rect x=&quot;2.5&quot; y=&quot;2.5&quot; width=&quot;19&quot; height=&quot;19&quot; rx=&quot;5.5&quot;&gt;&lt;/rect&gt;
+            &lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;4.2&quot;&gt;&lt;/circle&gt;
+            &lt;circle cx=&quot;17.6&quot; cy=&quot;6.4&quot; r=&quot;1&quot; fill=&quot;currentColor&quot; stroke=&quot;none&quot;&gt;&lt;/circle&gt;
+          &lt;/svg&gt;
+          &lt;span class=&quot;corner-b&quot;&gt;&lt;/span&gt;
+        &lt;/a&gt;
+
+        &lt;div class=&quot;field hide-during-audio wrap-step&quot; id=&quot;f-ig&quot; data-step=&quot;2&quot;&gt;
+          &lt;span class=&quot;step-label&quot;&gt;PASO 3 · USUARIO DE INSTAGRAM&lt;/span&gt;
+          &lt;input id=&quot;igUser&quot; type=&quot;text&quot; placeholder=&quot;Usuario de Instagram&quot; required
+                 maxlength=&quot;30&quot; pattern=&quot;@?[a-z0-9._]{3,30}&quot; autocomplete=&quot;off&quot; /&gt;
+          &lt;span class=&quot;corner-b&quot;&gt;&lt;/span&gt;
+        &lt;/div&gt;
+
+        &lt;div id=&quot;verifyBox&quot; class=&quot;verify-box hide-during-audio&quot;&gt;
+          Verificación: &lt;a id=&quot;verifyLink&quot; href=&quot;#&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;&lt;/a&gt;
+        &lt;/div&gt;
+
+        &lt;button id=&quot;submitBtn&quot; class=&quot;hide-during-audio wrap-step&quot; data-step=&quot;3&quot; type=&quot;submit&quot; disabled&gt;
+          &lt;span class=&quot;step-label&quot;&gt;PASO 4 · ENVIAR&lt;/span&gt;
+          Enviar registro
+          &lt;span class=&quot;corner-b&quot;&gt;&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;div id=&quot;statusMsg&quot; class=&quot;msg hide-during-audio&quot;&gt;&lt;/div&gt;
+      &lt;/form&gt;
+    &lt;/div&gt;
+
+    &lt;div id=&quot;sorteoView&quot; style=&quot;display:none;&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h2&gt;Premios&lt;/h2&gt;
+        &lt;div id=&quot;prizes&quot; class=&quot;prizes&quot;&gt;&lt;/div&gt;
+        &lt;div id=&quot;prizesEmpty&quot; style=&quot;text-align:center;color:var(--muted);font-size:0.8rem;padding:8px;display:none;&quot;&gt;
+          Sin premios configurados.
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h2&gt;Sorteo&lt;/h2&gt;
+        &lt;div class=&quot;wheel-wrap&quot; id=&quot;wheelWrap&quot; style=&quot;display:none;&quot;&gt;
+          &lt;div class=&quot;wheel-pointer&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;wheel&quot; id=&quot;wheel&quot;&gt;
+            &lt;div class=&quot;wheel-labels&quot; id=&quot;wheelLabels&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;wheel-center&quot;&gt;
+            &lt;div class=&quot;center-label&quot;&gt;Sorteo&lt;/div&gt;
+            &lt;div class=&quot;time&quot; id=&quot;wheelTime&quot;&gt;--&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div id=&quot;wheelEmpty&quot; style=&quot;text-align:center;color:var(--muted);font-size:0.8rem;padding:20px;&quot;&gt;
+          Aún no hay participantes.
+        &lt;/div&gt;
+        &lt;div id=&quot;countdown&quot; class=&quot;countdown&quot;&gt;&lt;/div&gt;
+        &lt;div id=&quot;winner&quot; class=&quot;winner&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;audio id=&quot;rezeAudio&quot; preload=&quot;auto&quot;
+         src=&quot;https://res.cloudinary.com/dymmyqlfw/video/upload/v1798655892/odsmaspcc2wyknqlokv8.mp3&quot;&gt;&lt;/audio&gt;
+
+  &lt;script&gt;
+    (function() {
+      const igUserInput = document.getElementById(&quot;igUser&quot;);
+      const verifyBox = document.getElementById(&quot;verifyBox&quot;);
+      const verifyLink = document.getElementById(&quot;verifyLink&quot;);
+      const submitBtn = document.getElementById(&quot;submitBtn&quot;);
+      const codeInput = document.getElementById(&quot;friendCode&quot;);
+      const fCode = document.getElementById(&quot;f-code&quot;);
+      const fIg = document.getElementById(&quot;f-ig&quot;);
+      const igBtn = document.getElementById(&quot;igBtn&quot;);
+
+      window.__usuarioVerificado = false;
+      window.__codigoValido = false;
+      window.__igTocado = false;
+
+      igBtn.addEventListener(&quot;click&quot;, () =&gt; {
+        window.__igTocado = true;
+        if (window.__helpProgreso) window.__helpProgreso();
+      });
+
+      function actualizarBoton() {
+        submitBtn.disabled = !(window.__usuarioVerificado &amp;&amp; window.__codigoValido);
+      }
+
+      let codeTimer = null;
+      function formatearCodigo() {
+        let raw = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, &quot;&quot;);
+        if (raw.length &gt; 6) raw = raw.slice(0, 6);
+        if (raw.length &gt; 3) codeInput.value = raw.slice(0, 3) + &quot;-&quot; + raw.slice(3);
+        else codeInput.value = raw;
+        const final = codeInput.value;
+        const valido = /^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(final);
+        window.__codigoValido = valido;
+        codeInput.classList.toggle(&quot;valid&quot;, valido &amp;&amp; final.length &gt; 0);
+        codeInput.classList.toggle(&quot;invalid&quot;, !valido &amp;&amp; final.length &gt; 0);
+        fCode.classList.toggle(&quot;valid&quot;, valido &amp;&amp; final.length &gt; 0);
+        fCode.classList.toggle(&quot;invalid&quot;, !valido &amp;&amp; final.length &gt; 0);
+        actualizarBoton();
+        if (window.__helpProgreso) window.__helpProgreso();
+      }
+
+      function validarUsuarioIG(raw) {
+        if (raw.length &lt; 3 || raw.length &gt; 30) return false;
+        if (!/^[a-z0-9._]+$/.test(raw)) return false;
+        if (raw.startsWith(&quot;.&quot;) || raw.endsWith(&quot;.&quot;)) return false;
+        if (raw.includes(&quot;..&quot;)) return false;
+        return true;
+      }
+
+      let igTimer = null;
+      function actualizarVerificacion() {
+        let raw = igUserInput.value.trim().replace(/^@/, &quot;&quot;).toLowerCase();
+        if (raw !== igUserInput.value) igUserInput.value = raw;
+        if (raw.length === 0) {
+          verifyBox.style.display = &quot;none&quot;;
+          verifyBox.classList.remove(&quot;visible&quot;);
+          verifyLink.textContent = &quot;&quot;;
+          igUserInput.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+          fIg.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+          window.__usuarioVerificado = false;
+          actualizarBoton();
+          if (window.__helpProgreso) window.__helpProgreso();
+          return;
+        }
+        if (validarUsuarioIG(raw)) {
+          verifyBox.style.display = &quot;block&quot;;
+          verifyBox.classList.add(&quot;visible&quot;);
+          verifyLink.href = &quot;https://www.instagram.com/&quot; + raw + &quot;/&quot;;
+          verifyLink.textContent = &quot;@&quot; + raw;
+          igUserInput.classList.add(&quot;valid&quot;);
+          igUserInput.classList.remove(&quot;invalid&quot;);
+          fIg.classList.add(&quot;valid&quot;);
+          fIg.classList.remove(&quot;invalid&quot;);
+          window.__usuarioVerificado = true;
+        } else {
+          verifyBox.style.display = &quot;block&quot;;
+          verifyBox.classList.add(&quot;visible&quot;);
+          verifyLink.href = &quot;#&quot;;
+          verifyLink.textContent = &quot;(usuario inválido)&quot;;
+          igUserInput.classList.add(&quot;invalid&quot;);
+          igUserInput.classList.remove(&quot;valid&quot;);
+          fIg.classList.add(&quot;invalid&quot;);
+          fIg.classList.remove(&quot;valid&quot;);
+          window.__usuarioVerificado = false;
+        }
+        actualizarBoton();
+        if (window.__helpProgreso) window.__helpProgreso();
+      }
+
+      function onCodeInput() {
+        if (codeTimer) return;
+        codeTimer = requestAnimationFrame(() =&gt; {
+          codeTimer = null;
+          formatearCodigo();
+        });
+      }
+      function onIgInput() {
+        if (igTimer) return;
+        igTimer = requestAnimationFrame(() =&gt; {
+          igTimer = null;
+          actualizarVerificacion();
+        });
+      }
+
+      codeInput.addEventListener(&quot;input&quot;, onCodeInput);
+      codeInput.addEventListener(&quot;change&quot;, formatearCodigo);
+      codeInput.addEventListener(&quot;paste&quot;, () =&gt; setTimeout(formatearCodigo, 10));
+
+      igUserInput.addEventListener(&quot;input&quot;, onIgInput);
+      igUserInput.addEventListener(&quot;change&quot;, actualizarVerificacion);
+      igUserInput.addEventListener(&quot;paste&quot;, () =&gt; setTimeout(actualizarVerificacion, 10));
+    })();
+  &lt;/script&gt;
+
+  &lt;script&gt;
+    (function() {
+      const helpFab = document.getElementById(&quot;helpFab&quot;);
+      const codeInput = document.getElementById(&quot;friendCode&quot;);
+      const igUserInput = document.getElementById(&quot;igUser&quot;);
+      const steps = document.querySelectorAll(&quot;.wrap-step&quot;);
+      const qfill = document.getElementById(&quot;qfill&quot;);
+      const cps = document.querySelectorAll(&quot;.checkpoint&quot;);
+
+      let helpActive = false;
+      let lastStep = -1;
+      let escribiendoUsuario = false;
+      let timerUsuario = null;
+      let rafId = null;
+      let ayudaOculta = false;
+
+      const GRACIA_USUARIO_MS = 1500;
+
+      function validarIG(raw) {
+        const v = raw.trim().replace(/^@/, &quot;&quot;).toLowerCase();
+        if (v.length &lt; 3 || v.length &gt; 30) return false;
+        if (!/^[a-z0-9._]+$/.test(v)) return false;
+        if (v.startsWith(&quot;.&quot;) || v.endsWith(&quot;.&quot;)) return false;
+        if (v.includes(&quot;..&quot;)) return false;
+        return true;
+      }
+
+      function currentStep() {
+        if (!/^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(codeInput.value)) return 0;
+        if (!window.__igTocado) return 1;
+        if (escribiendoUsuario) return 2;
+        if (document.activeElement === igUserInput) return 2;
+        if (!validarIG(igUserInput.value)) return 2;
+        return 3;
+      }
+
+      function actualizarMision() {
+        const s = [
+          /^[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(codeInput.value),
+          window.__igTocado,
+          validarIG(igUserInput.value),
+          false
+        ];
+        const done = s.filter(Boolean).length;
+        for (let i = 0; i &lt; cps.length; i++) cps[i].classList.toggle(&quot;done&quot;, s[i]);
+        qfill.style.width = ((done / 4) * 100) + &quot;%&quot;;
+      }
+
+      function pintarPaso() {
+        actualizarMision();
+        if (!helpActive) return;
+        const idx = currentStep();
+        if (idx === lastStep) return;
+        lastStep = idx;
+        for (let i = 0; i &lt; steps.length; i++) {
+          const el = steps[i];
+          el.classList.toggle(&quot;frame&quot;, i === idx);
+          el.classList.toggle(&quot;dim&quot;, i !== idx);
+          el.style.pointerEvents = (i === idx) ? &quot;auto&quot; : &quot;none&quot;;
+        }
+        if (idx === 0) codeInput.focus();
+        else if (idx === 2 &amp;&amp; !escribiendoUsuario) igUserInput.focus();
+      }
+
+      function requestPintar() {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() =&gt; {
+          rafId = null;
+          pintarPaso();
+        });
+      }
+
+      helpFab.addEventListener(&quot;click&quot;, () =&gt; {
+        if (ayudaOculta) return;
+        helpActive = !helpActive;
+        helpFab.classList.toggle(&quot;active&quot;, helpActive);
+        document.body.classList.toggle(&quot;help-mode&quot;, helpActive);
+        if (helpActive) {
+          lastStep = -1;
+          pintarPaso();
+        } else {
+          lastStep = -1;
+          escribiendoUsuario = false;
+          clearTimeout(timerUsuario);
+          for (let i = 0; i &lt; steps.length; i++) {
+            steps[i].classList.remove(&quot;frame&quot;, &quot;dim&quot;);
+            steps[i].style.pointerEvents = &quot;&quot;;
+          }
+        }
+      });
+
+      codeInput.addEventListener(&quot;input&quot;, requestPintar);
+
+      igUserInput.addEventListener(&quot;input&quot;, () =&gt; {
+        escribiendoUsuario = true;
+        clearTimeout(timerUsuario);
+        requestPintar();
+        timerUsuario = setTimeout(() =&gt; {
+          escribiendoUsuario = false;
+          requestPintar();
+        }, GRACIA_USUARIO_MS);
+      });
+
+      igUserInput.addEventListener(&quot;blur&quot;, () =&gt; {
+        clearTimeout(timerUsuario);
+        setTimeout(() =&gt; {
+          if (document.activeElement !== igUserInput) {
+            escribiendoUsuario = false;
+            requestPintar();
+          }
+        }, 200);
+      });
+
+      igUserInput.addEventListener(&quot;focus&quot;, () =&gt; {
+        if (helpActive) {
+          escribiendoUsuario = true;
+          clearTimeout(timerUsuario);
+          lastStep = -1;
+          requestPintar();
+        }
+      });
+
+      window.__helpProgreso = function() {
+        actualizarMision();
+        if (helpActive) requestPintar();
+      };
+
+      // API para ocultar/mostrar el botón ? desde el script de Firebase
+      window.__ocultarAyuda = function() {
+        ayudaOculta = true;
+        helpFab.classList.add(&quot;hidden&quot;);
+        if (helpActive) {
+          helpActive = false;
+          helpFab.classList.remove(&quot;active&quot;);
+          document.body.classList.remove(&quot;help-mode&quot;);
+          lastStep = -1;
+          escribiendoUsuario = false;
+          clearTimeout(timerUsuario);
+          for (let i = 0; i &lt; steps.length; i++) {
+            steps[i].classList.remove(&quot;frame&quot;, &quot;dim&quot;);
+            steps[i].style.pointerEvents = &quot;&quot;;
+          }
+        }
+      };
+      window.__mostrarAyuda = function() {
+        if (!ayudaOculta) return;
+        ayudaOculta = false;
+        helpFab.classList.remove(&quot;hidden&quot;);
+      };
+      window.__ocultarAyudaParaSiempre = function() {
+        ayudaOculta = true;
+        helpFab.classList.add(&quot;hidden&quot;);
+        if (helpActive) {
+          helpActive = false;
+          helpFab.classList.remove(&quot;active&quot;);
+          document.body.classList.remove(&quot;help-mode&quot;);
+          lastStep = -1;
+          escribiendoUsuario = false;
+          clearTimeout(timerUsuario);
+          for (let i = 0; i &lt; steps.length; i++) {
+            steps[i].classList.remove(&quot;frame&quot;, &quot;dim&quot;);
+            steps[i].style.pointerEvents = &quot;&quot;;
+          }
+        }
+      };
+    })();
+  &lt;/script&gt;
+
+  &lt;script type=&quot;module&quot;&gt;
+    import { initializeApp } from &quot;https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js&quot;;
+    import {
+      getFirestore, collection, addDoc, query, orderBy, doc, onSnapshot,
+      where, getDocs, serverTimestamp, setDoc, writeBatch
+    } from &quot;https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js&quot;;
+
+    const firebaseConfig = {
+      apiKey: &quot;AIzaSyD65gOZ6LEVMBZTx67OpSNI9NiUPZUDlec&quot;,
+      authDomain: &quot;brandon-2004.firebaseapp.com&quot;,
+      databaseURL: &quot;https://brandon-2004-default-rtdb.firebaseio.com&quot;,
+      projectId: &quot;brandon-2004&quot;,
+      storageBucket: &quot;brandon-2004.firebasestorage.app&quot;,
+      messagingSenderId: &quot;1018060748391&quot;,
+      appId: &quot;1:1018060748391:web:5e52baf3914ed72c2c46c2&quot;
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, &quot;participantes_sorteo&quot;);
+    const configDocRef = doc(db, &quot;config&quot;, &quot;sorteo&quot;);
+
+    const formCard = document.getElementById(&quot;formCard&quot;);
+    const sorteoView = document.getElementById(&quot;sorteoView&quot;);
+    const form = document.getElementById(&quot;entryForm&quot;);
+    const codeInput = document.getElementById(&quot;friendCode&quot;);
+    const igUserInput = document.getElementById(&quot;igUser&quot;);
+    const verifyBox = document.getElementById(&quot;verifyBox&quot;);
+    const statusMsg = document.getElementById(&quot;statusMsg&quot;);
+    const submitBtn = document.getElementById(&quot;submitBtn&quot;);
+    const igBtn = document.getElementById(&quot;igBtn&quot;);
+    const toast = document.getElementById(&quot;toast&quot;);
+    const wheel = document.getElementById(&quot;wheel&quot;);
+    const wheelWrap = document.getElementById(&quot;wheelWrap&quot;);
+    const wheelLabels = document.getElementById(&quot;wheelLabels&quot;);
+    const wheelTime = document.getElementById(&quot;wheelTime&quot;);
+    const wheelEmpty = document.getElementById(&quot;wheelEmpty&quot;);
+    const countdownEl = document.getElementById(&quot;countdown&quot;);
+    const winnerEl = document.getElementById(&quot;winner&quot;);
+    const prizesEl = document.getElementById(&quot;prizes&quot;);
+    const prizesEmpty = document.getElementById(&quot;prizesEmpty&quot;);
+    const fCode = document.getElementById(&quot;f-code&quot;);
+    const fIg = document.getElementById(&quot;f-ig&quot;);
+    const rezeAudio = document.getElementById(&quot;rezeAudio&quot;);
+
+    const COLORS = [&quot;#1f1f1f&quot;, &quot;#3f3f46&quot;, &quot;#52525b&quot;, &quot;#71717a&quot;, &quot;#a1a1aa&quot;, &quot;#27272a&quot;, &quot;#3f3f46&quot;, &quot;#52525b&quot;];
+    const AUTO_DELETE_DELAY_MS = 6000;
+
+    let participantes = [];
+    let girando = false;
+    let fechaSorteoMs = null;
+    let ganadorGuardado = null;
+    let autoEliminar = true;
+    let yaAutoEliminado = false;
+    let yaParticipo = localStorage.getItem(&quot;yaParticipo&quot;) === &quot;1&quot;;
+    let cuteActivo = false;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add(&quot;show&quot;);
+      setTimeout(() =&gt; toast.classList.remove(&quot;show&quot;), 3200);
+    }
+
+    function mostrarSorteo() {
+      formCard.style.display = &quot;none&quot;;
+      sorteoView.style.display = &quot;block&quot;;
+      dibujarRuleta();
+      // Ocultar el botón ? definitivamente al entrar a la vista de sorteo
+      if (window.__ocultarAyudaParaSiempre) window.__ocultarAyudaParaSiempre();
+    }
+
+    function mostrarFormulario() {
+      formCard.style.display = &quot;block&quot;;
+      sorteoView.style.display = &quot;none&quot;;
+    }
+
+    if (yaParticipo) {
+      mostrarSorteo();
+    } else {
+      mostrarFormulario();
+    }
+
+    function revisarSiReiniciaron() {
+      if (yaParticipo &amp;&amp; participantes.length === 0 &amp;&amp; !ganadorGuardado) {
+        yaParticipo = false;
+        localStorage.removeItem(&quot;yaParticipo&quot;);
+        mostrarFormulario();
+      }
+    }
+
+    function activarModoCute() {
+      if (cuteActivo) return;
+      cuteActivo = true;
+      document.body.classList.add(&quot;cute-mode&quot;);
+      document.body.classList.add(&quot;only-ig&quot;);
+      igBtn.classList.add(&quot;attention&quot;);
+      // Ocultar el botón ? mientras se muestra el modo cute
+      if (window.__ocultarAyuda) window.__ocultarAyuda();
+    }
+    function quitarModoCute() {
+      if (!cuteActivo) return;
+      cuteActivo = false;
+      document.body.classList.remove(&quot;cute-mode&quot;);
+      document.body.classList.remove(&quot;only-ig&quot;);
+      igBtn.classList.remove(&quot;attention&quot;);
+      // Volver a mostrar el botón ? al salir del modo cute
+      if (window.__mostrarAyuda) window.__mostrarAyuda();
+    }
+    rezeAudio.addEventListener(&quot;ended&quot;, quitarModoCute);
+    rezeAudio.addEventListener(&quot;pause&quot;, () =&gt; {
+      if (rezeAudio.ended) quitarModoCute();
+    });
+
+    form.addEventListener(&quot;submit&quot;, async (e) =&gt; {
+      e.preventDefault();
+      statusMsg.textContent = &quot;&quot;;
+      statusMsg.className = &quot;msg&quot;;
+
+      if (!window.__codigoValido) {
+        statusMsg.textContent = &quot;El código amigo debe tener formato ABC-123.&quot;;
+        statusMsg.classList.add(&quot;error&quot;);
+        return;
+      }
+      if (!window.__usuarioVerificado) {
+        statusMsg.textContent = &quot;Verifica tu usuario de Instagram primero.&quot;;
+        statusMsg.classList.add(&quot;error&quot;);
+        return;
+      }
+
+      if (!window.__igTocado) {
+        activarModoCute();
+        try {
+          rezeAudio.currentTime = 0;
+          rezeAudio.play().catch((err) =&gt; {
+            console.warn(&quot;Audio bloqueado:&quot;, err);
+            quitarModoCute();
+          });
+        } catch (err) {
+          quitarModoCute();
+        }
+        return;
+      }
+
+      const codigo = codeInput.value.trim().toUpperCase();
+      const ig = igUserInput.value.trim().replace(/^@/, &quot;&quot;).toLowerCase();
+      if (!codigo || !ig) {
+        statusMsg.textContent = &quot;Completa todos los campos.&quot;;
+        statusMsg.classList.add(&quot;error&quot;);
+        return;
+      }
+
+      try {
+        const [dupC, dupI] = await Promise.all([
+          getDocs(query(colRef, where(&quot;codigoAmigoAkinator&quot;, &quot;==&quot;, codigo))),
+          getDocs(query(colRef, where(&quot;usuarioInstagram&quot;, &quot;==&quot;, ig)))
+        ]);
+        if (!dupC.empty) {
+          statusMsg.textContent = &quot;Ese código amigo ya está registrado.&quot;;
+          statusMsg.classList.add(&quot;error&quot;);
+          showToast(&quot;Código amigo duplicado&quot;);
+          return;
+        }
+        if (!dupI.empty) {
+          statusMsg.textContent = &quot;Ese usuario de Instagram ya está registrado.&quot;;
+          statusMsg.classList.add(&quot;error&quot;);
+          showToast(&quot;Usuario de Instagram duplicado&quot;);
+          return;
+        }
+        await addDoc(colRef, {
+          codigoAmigoAkinator: codigo,
+          usuarioInstagram: ig,
+          igConfirmado: true,
+          estadoVerificacion: &quot;pendiente&quot;,
+          creadoEn: serverTimestamp()
+        });
+        yaParticipo = true;
+        localStorage.setItem(&quot;yaParticipo&quot;, &quot;1&quot;);
+        form.reset();
+        verifyBox.style.display = &quot;none&quot;;
+        verifyBox.classList.remove(&quot;visible&quot;);
+        codeInput.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+        igUserInput.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+        fCode.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+        fIg.classList.remove(&quot;valid&quot;, &quot;invalid&quot;);
+        submitBtn.disabled = true;
+        window.__usuarioVerificado = false;
+        window.__codigoValido = false;
+        showToast(&quot;Registro exitoso&quot;);
+        mostrarSorteo();
+      } catch (err) {
+        console.error(err);
+        statusMsg.textContent = &quot;Error al guardar.&quot;;
+        statusMsg.classList.add(&quot;error&quot;);
+        showToast(&quot;Error al guardar&quot;);
+      }
+    });
+
+    const q = query(colRef, orderBy(&quot;creadoEn&quot;, &quot;asc&quot;));
+    onSnapshot(q, (snapshot) =&gt; {
+      participantes = snapshot.docs.map((d) =&gt; ({ id: d.id, ...d.data() }));
+      revisarSiReiniciaron();
+      if (sorteoView.style.display !== &quot;none&quot;) dibujarRuleta();
+      if (ganadorGuardado &amp;&amp; autoEliminar &amp;&amp; participantes.length &gt; 0 &amp;&amp; !yaAutoEliminado) {
+        yaAutoEliminado = true;
+        setTimeout(eliminarParticipantesAuto, AUTO_DELETE_DELAY_MS);
+      }
+    });
+
+    async function eliminarParticipantesAuto() {
+      try {
+        const snap = await getDocs(colRef);
+        if (snap.empty) return;
+        const docs = snap.docs;
+        const CHUNK = 500;
+        for (let i = 0; i &lt; docs.length; i += CHUNK) {
+          const batch = writeBatch(db);
+          docs.slice(i, i + CHUNK).forEach((d) =&gt; batch.delete(d.ref));
+          await batch.commit();
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    onSnapshot(configDocRef, (docSnap) =&gt; {
+      if (!docSnap.exists()) {
+        countdownEl.textContent = &quot;Fecha de sorteo no definida.&quot;;
+        wheelTime.textContent = &quot;--&quot;;
+        renderPremios([]);
+        return;
+      }
+      const data = docSnap.data();
+      if (data.fechaSorteo &amp;&amp; data.fechaSorteo.toDate) fechaSorteoMs = data.fechaSorteo.toDate().getTime();
+      else if (typeof data.fechaSorteo === &quot;number&quot;) fechaSorteoMs = data.fechaSorteo;
+      if (typeof data.autoEliminarParticipantes === &quot;boolean&quot;) autoEliminar = data.autoEliminarParticipantes;
+      if (data.ganador) { ganadorGuardado = data.ganador; winnerEl.textContent = data.ganador; }
+      else { ganadorGuardado = null; winnerEl.textContent = &quot;&quot;; yaAutoEliminado = false; }
+      renderPremios(data.premios || []);
+    });
+
+    function convertirDriveUrl(url) {
+      if (!url) return url;
+      if (url.includes(&quot;lh3.googleusercontent.com&quot;) || url.includes(&quot;/thumbnail?id=&quot;)) return url;
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&amp;]id=([a-zA-Z0-9_-]+)/);
+      if (match &amp;&amp; match[1]) return &quot;https://drive.google.com/thumbnail?id=&quot; + match[1] + &quot;&amp;sz=w600&quot;;
+      return url;
+    }
+
+    function renderPremios(premios) {
+      prizesEl.innerHTML = &quot;&quot;;
+      const validos = (premios || []).filter((p) =&gt; p &amp;&amp; p.imagenUrl).slice(0, 2);
+      if (!validos.length) { prizesEmpty.style.display = &quot;block&quot;; return; }
+      prizesEmpty.style.display = &quot;none&quot;;
+      validos.forEach((p, idx) =&gt; {
+        const div = document.createElement(&quot;div&quot;);
+        div.className = &quot;prize&quot;;
+        const img = document.createElement(&quot;img&quot;);
+        img.src = convertirDriveUrl(p.imagenUrl);
+        img.alt = &quot;Premio &quot; + (idx + 1);
+        img.referrerPolicy = &quot;no-referrer&quot;;
+        img.onerror = () =&gt; { img.style.display = &quot;none&quot;; };
+        div.appendChild(img);
+        prizesEl.appendChild(div);
+      });
+    }
+
+    function truncarNombre(nombre) {
+      const limpio = (nombre || &quot;&quot;).trim();
+      return limpio.length &lt;= 4 ? limpio : limpio.slice(0, 4);
+    }
+
+    function dibujarRuleta() {
+      if (participantes.length === 0) { wheelWrap.style.display = &quot;none&quot;; wheelEmpty.style.display = &quot;block&quot;; return; }
+      wheelWrap.style.display = &quot;block&quot;;
+      wheelEmpty.style.display = &quot;none&quot;;
+      const n = participantes.length;
+      const seg = 360 / n;
+      const stops = [];
+      for (let i = 0; i &lt; n; i++) stops.push(`${COLORS[i % COLORS.length]} ${i * seg}deg ${(i + 1) * seg}deg`);
+      wheel.style.background = `conic-gradient(${stops.join(&quot;,&quot;)})`;
+      wheelLabels.innerHTML = &quot;&quot;;
+      const radio = wheel.clientWidth / 2;
+      if (radio === 0) return;
+      const tamanoBase = Math.max(10, Math.min(16, (radio / n) * 0.95));
+      participantes.forEach((p, i) =&gt; {
+        const angleDeg = i * seg + seg / 2;
+        const angleRad = (angleDeg - 90) * Math.PI / 180;
+        const el = document.createElement(&quot;div&quot;);
+        el.className = &quot;wheel-label&quot;;
+        const nombre = truncarNombre(p.usuarioInstagram || &quot;&quot;);
+        el.textContent = nombre || &quot;?&quot;;
+        el.style.fontSize = (tamanoBase * (nombre.length &gt; 8 ? 0.85 : 1)) + &quot;px&quot;;
+        const distancia = radio * 0.60;
+        const x = Math.cos(angleRad) * distancia;
+        const y = Math.sin(angleRad) * distancia;
+        el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) rotate(${angleDeg}deg)`;
+        wheelLabels.appendChild(el);
+      });
+    }
+
+    let rotacionActual = 0;
+    async function girarRuletaYGuardar() {
+      if (girando || participantes.length === 0 || ganadorGuardado) return;
+      girando = true;
+      winnerEl.textContent = &quot;&quot;;
+      countdownEl.textContent = &quot;Girando...&quot;;
+      wheelTime.textContent = &quot;•••&quot;;
+      const n = participantes.length;
+      const seg = 360 / n;
+      const ganadorIdx = Math.floor(Math.random() * n);
+      const anguloObjetivo = 360 - (ganadorIdx * seg + seg / 2);
+      rotacionActual += 5 * 360 + anguloObjetivo;
+      wheel.style.transform = `rotate(${rotacionActual}deg)`;
+      setTimeout(async () =&gt; {
+        const ganador = participantes[ganadorIdx];
+        const nombre = ganador.usuarioInstagram || &quot;Sin nombre&quot;;
+        winnerEl.textContent = nombre;
+        girando = false;
+        try {
+          await setDoc(configDocRef, {
+            ganador: nombre,
+            ganadorCodigo: ganador.codigoAmigoAkinator || &quot;&quot;,
+            ganadorInstagram: ganador.usuarioInstagram || &quot;&quot;
+          }, { merge: true });
+        } catch (e) { console.error(e); }
+      }, 4200);
+    }
+
+    setInterval(() =&gt; {
+      if (!fechaSorteoMs) return;
+      if (ganadorGuardado || girando || participantes.length === 0) {
+        if (ganadorGuardado) wheelTime.textContent = &quot;FIN&quot;;
+        return;
+      }
+      const restante = fechaSorteoMs - Date.now();
+      if (restante &lt;= 0) { wheelTime.textContent = &quot;0s&quot;; girarRuletaYGuardar(); }
+      else {
+        const seg = Math.ceil(restante / 1000);
+        countdownEl.textContent = &quot;El sorteo comienza en &quot; + seg + &quot;s&quot;;
+        wheelTime.textContent = seg + &quot;s&quot;;
+      }
+    }, 200);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+" title="Sistema original de sorteos"></iframe>
+      </div>
+    </section>
+
+    <section class="window" id="winReal">
+      <div class="window-body">
+        <div class="ig">
+          <div class="ig-header">
+            <div class="ig-avatar-ring"><div class="ig-avatar">BC</div></div>
+            <div class="ig-identity">
+              <div class="ig-name-row">
+                <strong>brandon.real</strong>
+                <svg class="ig-verified" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l2.4 1.7 2.9-.3 1.1 2.7 2.6 1.4-.6 2.8L21 12l-1.6 2.4.6 2.8-2.6 1.4-1.1 2.7-2.9-.3L12 22l-2.4-1.7-2.9.3-1.1-2.7L3 16.5l.6-2.8L2 12l1.6-2.4L3 6.8l2.6-1.4L6.7 2.7l2.9.3L12 2zm-1.2 13.6l5.7-5.7-1.4-1.4-4.3 4.3-2-2-1.4 1.4 3.4 3.4z"/>
+                </svg>
+              </div>
+              <small>Espacio profesional</small>
+            </div>
+            <button type="button" class="follow-btn" id="followBtn">Seguir</button>
+          </div>
+
+          <div class="ig-stories">
+            <div class="ig-story">
+              <span class="ig-story-ring"><span class="ig-story-inner">Hoy</span></span>
+              <small>Rutina</small>
+            </div>
+            <div class="ig-story">
+              <span class="ig-story-ring"><span class="ig-story-inner">2025</span></span>
+              <small>Metas</small>
+            </div>
+            <div class="ig-story">
+              <span class="ig-story-ring"><span class="ig-story-inner">BC</span></span>
+              <small>Equipo</small>
+            </div>
+            <div class="ig-story">
+              <span class="ig-story-ring"><span class="ig-story-inner">+</span></span>
+              <small>Más</small>
+            </div>
+          </div>
+
+          <div class="ig-stats">
+            <div class="ig-stat"><strong>42</strong><small>Posts</small></div>
+            <div class="ig-stat"><strong>1.8K</strong><small>Seguidores</small></div>
+            <div class="ig-stat"><strong>128</strong><small>Siguiendo</small></div>
+          </div>
+
+          <div class="ig-bio">
+            <strong>Brandon</strong> · Creador y emprendedor<br>
+            Compartiendo avances reales, disciplina y proyectos fuera del entorno virtual.<br>
+            <a href="#" class="ig-link">linktr.ee/brandon.real</a>
+          </div>
+
+          <div class="ig-post-media">
+            <span class="ig-post-tag">Hoy</span>
+            <h3>Enfoque y constancia diaria</h3>
+            <p>Rutinas reales · Sin filtros</p>
+          </div>
+
+          <div class="ig-actions">
+            <button type="button" class="ig-action" id="likeBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <span id="likeCount">128</span>
+            </button>
+            <button type="button" class="ig-action" id="commentBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+            </button>
+            <button type="button" class="ig-action">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+            <button type="button" class="ig-action bookmark">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="ig-likes" id="likesLabel">Les gusta a 128 personas</div>
+
+          <div class="ig-caption">
+            <strong>brandon.real</strong> Compartiendo avances reales, proyectos y disciplina fuera del entorno virtual.
+          </div>
+
+          <div class="ig-comments" id="commentsList">
+            <div class="ig-comment">
+              <div class="ig-comment-avatar">A</div>
+              <div class="ig-comment-body">
+                <strong>alex.dev</strong><span>Brutal 🔥</span>
+                <span class="ig-comment-time">Hace 2 h</span>
+              </div>
+            </div>
+            <div class="ig-comment">
+              <div class="ig-comment-avatar">M</div>
+              <div class="ig-comment-body">
+                <strong>maria.r</strong><span>Inspirador, sigue así</span>
+                <span class="ig-comment-time">Hace 1 h</span>
+              </div>
+            </div>
+          </div>
+
+          <form class="ig-comment-form" id="commentForm">
+            <div class="ig-comment-avatar">T</div>
+            <input id="commentInput" type="text" placeholder="Añade un comentario..." maxlength="120" required />
+            <button type="submit" class="ig-submit" id="commentSubmit" disabled>Publicar</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const row = document.getElementById("row");
+  const winImported = document.getElementById("winImported");
+  const real = document.getElementById("winReal");
+
+  let startX = 0, startY = 0, dragging = false;
+  row.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    startX = t.clientX; startY = t.clientY; dragging = true;
+  }, { passive: true });
+  row.addEventListener("touchend", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) real.scrollIntoView({ behavior: "smooth", inline: "start" });
+      else winImported.scrollIntoView({ behavior: "smooth", inline: "start" });
+    }
+  }, { passive: true });
+
+  document.getElementById("followBtn").addEventListener("click", e => {
+    const btn = e.currentTarget;
+    btn.classList.toggle("on");
+    btn.textContent = btn.classList.contains("on") ? "Siguiendo" : "Seguir";
+  });
+
+  let liked = false, likes = 128;
+  const likeBtn = document.getElementById("likeBtn");
+  const likeCount = document.getElementById("likeCount");
+  const likesLabel = document.getElementById("likesLabel");
+  likeBtn.addEventListener("click", () => {
+    liked = !liked;
+    likes += liked ? 1 : -1;
+    likeBtn.classList.toggle("liked", liked);
+    likeCount.textContent = likes;
+    likesLabel.textContent = `Les gusta a ${likes} personas`;
+  });
+
+  document.getElementById("commentBtn").addEventListener("click", () => {
+    document.getElementById("commentInput").focus();
+  });
+
+  const commentsList = document.getElementById("commentsList");
+  const commentInput = document.getElementById("commentInput");
+  const commentSubmit = document.getElementById("commentSubmit");
+  commentInput.addEventListener("input", () => {
+    commentSubmit.disabled = !commentInput.value.trim();
+  });
+  document.getElementById("commentForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const txt = commentInput.value.trim();
+    if (!txt) return;
+    const div = document.createElement("div");
+    div.className = "ig-comment";
+    const avatar = document.createElement("div");
+    avatar.className = "ig-comment-avatar";
+    avatar.textContent = "T";
+    const body = document.createElement("div");
+    body.className = "ig-comment-body";
+    const author = document.createElement("strong");
+    author.textContent = "tú";
+    const text = document.createElement("span");
+    text.textContent = txt;
+    const time = document.createElement("span");
+    time.className = "ig-comment-time";
+    time.textContent = "Ahora";
+    body.append(author, text, time);
+    div.append(avatar, body);
+    commentsList.appendChild(div);
+    commentsList.scrollTop = commentsList.scrollHeight;
+    commentInput.value = "";
+    commentSubmit.disabled = true;
+  });
+</script>
+</body>
+</html>
