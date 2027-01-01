@@ -29,6 +29,16 @@
     display:flex;flex-direction:column;align-items:center;justify-content:center}
   #winImported .window-body{padding:0;align-items:stretch;justify-content:stretch;overflow:hidden}
   .imported-frame{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+  .view-tabs{display:none}
+  @media(max-width:779px){
+    .view-tabs{display:flex;justify-content:center;gap:8px;padding:8px 12px;
+      padding-top:calc(8px + env(safe-area-inset-top));background:var(--bg);
+      border-bottom:1px solid var(--border);z-index:5}
+    .view-tab{padding:8px 16px;border:1px solid var(--border);border-radius:999px;
+      background:var(--surface);color:var(--muted);font:600 .75rem 'Inter',sans-serif;
+      cursor:pointer}
+    .view-tab[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+  }
 
   .ig{
     width:100%;height:100%;max-width:none;
@@ -133,10 +143,14 @@
 </head>
 <body>
 <div class="stage">
+  <nav class="view-tabs" aria-label="Cambiar de pestaña">
+    <button class="view-tab" type="button" data-view="winImported" aria-pressed="true">Sorteos</button>
+    <button class="view-tab" type="button" data-view="winReal" aria-pressed="false">Vida Real</button>
+  </nav>
   <main class="side-by-side" id="row">
     <section class="window" id="winImported" aria-label="Archivo importado">
       <div class="window-body">
-        <iframe class="imported-frame" src="./archivo-importado.html" title="Sistema importado de registro y sorteo"></iframe>
+        <iframe class="imported-frame" src="./sorteos-original.html" title="Sistema original de sorteos"></iframe>
       </div>
     </section>
 
@@ -259,6 +273,23 @@
   const row = document.getElementById("row");
   const winImported = document.getElementById("winImported");
   const real = document.getElementById("winReal");
+  const viewTabs = document.querySelectorAll(".view-tab");
+
+  function updateViewTabs() {
+    const rowLeft = row.getBoundingClientRect().left;
+    const activeView = Math.abs(real.getBoundingClientRect().left - rowLeft) <
+      Math.abs(winImported.getBoundingClientRect().left - rowLeft) ? "winReal" : "winImported";
+    viewTabs.forEach(button => {
+      button.setAttribute("aria-pressed", String(button.dataset.view === activeView));
+    });
+  }
+
+  viewTabs.forEach(button => {
+    button.addEventListener("click", () => {
+      document.getElementById(button.dataset.view).scrollIntoView({ behavior: "smooth", inline: "start" });
+    });
+  });
+  row.addEventListener("scroll", updateViewTabs, { passive: true });
 
   let startX = 0, startY = 0, dragging = false;
   row.addEventListener("touchstart", (e) => {
